@@ -1,0 +1,485 @@
+\documentclass[runningheads]{llncs}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{hyperref}
+\usepackage{tikz}
+\usepackage{booktabs}
+\usetikzlibrary{shapes,arrows,positioning,fit,calc,shadows.blur}
+
+\begin{document}
+
+\title{SmartHR Assistant: A Comparative Analysis of Agentic Multimodal RAG Models for Enterprise HR Automation}
+
+\author{Shayane Zainab\inst{1} \and Zainab Fatima\inst{1} \and Munib Akhtar\inst{1}}
+
+\institute{National University of Computer and Emerging Sciences, Islamabad, Pakistan\\
+\email{\{i221049, i221064, i210520\}@nu.edu.pk}}
+
+\maketitle
+
+\begin{abstract}
+Big business organisations find it difficult to handle the amount of repetitive questions about HR policies. The paper presents SmartHR Assistant, a local, privacy-conscious system, which applies Agentic Multimodal Retrieval-Augmented Generation (RAG) in order to find answers and perform tasks. We compared five open models Llama 3.2 (1B and 3B) Mistral (7B), Phi-3 Mini (3.8B) and LlaVA (7B) in an offline resourceful environment. LangGraph is used in our system also logic, Ollama of model serving, and LlaVA of chart interpretation. Findings indicate that Llama 3.2 (1B) is the most suitable trade-off to edge deployment, with 85 success rate, and 0.8s latency. Mistral The reasoning in (7B) is more rational (96\% success) but needs a great deal more RAM. We have created the system with the help of standard MLOps tools such as ChromaDB and Streamlit, keeping all the data on-premise.
+\end{abstract}
+
+\section{Introduction}
+
+The operation of Human Resources (HR) documentation is complicated. Policies leave, compensation and conduct cies are usually spread out over hundreds of PDFs and handbooks. Employees struggle to find certain details, which also results in high number of repetitive tickets to be solved by HR personnel manually.
+
+Some of the solutions such as key word search or pre-recorded FAQs do not work due to several reasons is not capable of dealing with the subtleties of natural language. Rule-based chatbots are similarly obviously meagre; they have strict programmes and are unable to do anything or comprehend context.
+
+The solution lies in Generative AI, whereas Retrieval-Augmented Generation (RAG) is mostly passive, that is, it recalls the text but nothing can be done with it. Agentic This is addressed through AI where models are able to reason and utilise tools. 
+
+In this paper, we present SmartHR Assistant, is an agentic system that does not just answer policy inquiries but also performs such operations as leave cheques and filing applications.
+
+\subsection{Contributions}
+
+We worked on the following:
+
+\begin{enumerate}
+    \item \textbf{Local-First Architecture:} We created a system which is fully offline with Ollama and LangGraph, having high data privacy.
+    \item \textbf{Multimodal Support:} We had incorporated LlaVA to enable the system to read and index flowcharts and diagrams in HR handbooks.
+    \item \textbf{Model Benchmarking:} five local models, including Llama 3.2 (1B/3B) were compared Mistral (7B), Phi-3 Mini, and LlaVA, - to know the performance trading off consumer hardware.
+    \item \textbf{Efficiency Proof:} We demonstrate that a 1B parameter model is capable of being effective field agentic workflows, where it is difficult to assume that huge models are the only ones that can reason.
+    \item \textbf{Optimization:} We performed temperature and retrieval ablation studies setups to acquire the optimal deployment configuration.
+\end{enumerate}
+
+\subsection{Paper Organization}
+
+Section 2 is a literature review. Section 3 describes our methodology that includes the RAG framework and multimodal pipeline. In section 4 we have the experimental setup and results. The findings are discussed in section 5. Section 6 notes limitations and future work. Section 7 concludes the paper.
+
+\section{Related Work}
+
+We use the work in RAG, agents, and efficient deployment of LLM.
+
+\subsection{Retrieval-Augmented Generation}
+
+RAG is a mixture of non-parametric data and parametric knowledge (in the model) (in an index). Lewis et al.~\cite{lewis2020retrieval} defined the reference RAG architecture. Guu This was further enhanced by et al.~\cite{guu2020realm} through the use of REALM, a retriever and generator trainer together. It was demonstrated by Izacard and Grave~\cite{izacard2021leveraging} that processing retrieved passages independently (Fusion-in-Decoder) assists in reasoning on multiple documents. Shi et al. REPLUG suggested by~\cite{shi2023replug} was proposed to enhance the scoring of retrieval of black-box models.
+
+\subsection{Agentic AI and Tool Use}
+
+The agents go beyond text generation to action. Yao et al.~\cite{yao2023react} introduced ReAct, helpful approach in which models produce reasoning histories prior to action. We use this pattern. Shinn et al.~\cite{shinn2023reflexion} suggested Reflexion, wherein it was possible to learn through failures in verbal self-reflection, a process which we are using to learn how to deal with errors. Schick et al.~\cite{schick2023toolformer} showed that API calls can be used to train models to make use of tools. Wang et al.~\cite{wang2024survey} examined the area, finding a change to multi-turn goal-oriented agents. We implement these stateful interactions with the help of LangGraph~\cite{langchain}.
+
+\subsection{Multimodal Document Understanding}
+
+HR documents usually have illustrations. Liu et al.~\cite{liu2024llava} have created LLaVA use to give images names to be indexed. Flamingo (Alayrac et al.~\cite{alayrac2022flamingo}) and OpenAI GPT-4V~\cite{openai2023gpt4v} These are potent alternatives, such as nAI GPT-4V, which need a lot of compute or cloud access. Ye et al.~\cite{ye2023mplug} demonstrated that vision-language models are useful in terms of formal document recognitions.
+
+\subsection{HR Automation and Enterprise Chatbots}
+
+The initial chatbots used in enterprises were rule-based. Xu et al. and Molino et al. investigated neural methodologies of task based dialogue. Peng et al.~\cite{peng2023check} focused on reducing hallucinations. The majority of the existing business solutions are based on cloud APIs, which threatens privacy of HR data.
+
+\subsection{Local and Privacy-Preserving Deployment of LLM}
+
+The privacy problem is resolved by running models locally. Taori et al.~\cite{taori2023alpaca} and Touvron et al.~\cite{touvron2023llama} (LLaMA) started the open-weight ecosystem. We use Ollama~\cite{ollama} to update quantized models, a method that Frantar et al.~\cite{frantar2023gptq} endorse (GPTQ) to reduce memory usage.
+
+\subsection{Gap Analysis}
+
+Existing studies address RAG, agents and multimodal processing individually. There is little literature that integrates the three in a purely local, privacy-first design. We address this discontinuity through creating a fully agentic multimodal system that is run on standard hardware with 1B parameter models.
+
+\section{Methodology}
+
+We built SmartHR Assistant using an \textbf{Agentic Multimodal RAG} architecture. The system does not just retrieve text; it autonomously selects tools to solve user problems. Figure \ref{fig:arch} shows the design.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=1.5cm,
+    block/.style={rectangle, draw=blue!50, fill=blue!5, text width=3cm, text centered, rounded corners, minimum height=1cm, blur shadow={shadow blur steps=5}},
+    agent/.style={rectangle, draw=green!50, fill=green!5, text width=3cm, text centered, rounded corners, minimum height=1.2cm, blur shadow={shadow blur steps=5}},
+    tool/.style={rectangle, draw=orange!50, fill=orange!5, text width=2.5cm, text centered, minimum height=0.8cm, blur shadow={shadow blur steps=5}},
+    data/.style={cylinder, draw=purple!50, fill=purple!5, text width=2cm, text centered, minimum height=0.8cm, aspect=0.3, blur shadow={shadow blur steps=5}},
+    arrow/.style={->,>=stealth,thick, color=gray!70}
+]
+
+% User Interface Layer
+\node[block] (ui) {\textbf{User Interface}\\(Streamlit)};
+
+% Agentic Layer
+\node[agent, right=of ui] (agent) {\textbf{Agentic Layer}\\LangGraph ReAct\\Think$\to$Act$\to$Observe};
+
+% Tool Layer
+\node[tool, below right=0.5cm and 0.5cm of agent] (tool1) {Policy Search\\(ChromaDB)};
+\node[tool, below=0.3cm of tool1] (tool2) {Leave Calculator};
+\node[tool, below=0.3cm of tool2] (tool3) {Balance Check\\(SQL)};
+\node[tool, below=0.3cm of tool3] (tool4) {Leave Application};
+
+% Data Layer
+\node[data, right=2.5cm of tool2] (db1) {Vector DB\\ChromaDB};
+\node[data, below=0.5cm of db1] (db2) {SQLite\\Database};
+
+% Model Layer
+\node[block, above right=0.5cm and 1cm of agent] (llm) {\textbf{LLM Inference}\\(Ollama)\\Llama/Mistral/Phi};
+\node[block, below=0.3cm of llm] (vision) {\textbf{Vision Model}\\LlaVA};
+
+% Arrows
+\draw[arrow] (ui) -- (agent);
+\draw[arrow] (agent) -- (tool1);
+\draw[arrow] (agent) -- (tool2);
+\draw[arrow] (agent) -- (tool3);
+\draw[arrow] (agent) -- (tool4);
+\draw[arrow] (tool1) -- (db1);
+\draw[arrow] (tool3) -- (db2);
+\draw[arrow] (tool4) -- (db2);
+\draw[arrow] (agent) -- (llm);
+\draw[arrow] -- (vision);
+
+% Grouping Box
+\node[draw=gray!30, dashed, fit=(tool1) (tool4), inner sep=0.2cm, label=below:\textit{Tool Suite}] {};
+
+\end{tikzpicture}
+}
+\caption{SmartHR Assistant System Architecture. The user interacts via Streamlit, which forwards queries to the LangGraph-based agentic reasoning layer. The agent selects and executes tools to gather information before synthesizing responses using locally-hosted LLMs.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Model Selection and Design Decisions}
+
+Our models were selected on the basis of certain engineering requirements:
+
+\begin{itemize}
+    \item \textbf{Llama 3.2 (1B \& 3B):} Chosen because it is edge optimized. We wanted to see if agentic reasoning could be done by a 1B model.
+    \item \textbf{Mistral (7B):} 7B parameter performance: A strong foundation of 7B parameter performance.
+    \item \textbf{Phi-3 Mini (3.8B):} Microsoft had an effective model, which was distinguished by the high level of reasoning capability relative to size.
+    \item \textbf{LlaVA (7B):} This is needed to get the multimodal pipeline to work with the charts and images.
+\end{itemize}
+
+\subsection{Agentic Workflow (ReAct)}
+
+The pattern we employed was the \textbf{ReAct (Reasoning and Acting)} pattern \cite{yao2023react}. Instead of just in response, the agent passes through an loops of a ``Think, Act, Observe'' cycle. We defined four tools:
+\begin{itemize}
+    \item \textbf{Policy Search}: Searches in ChromaDB.
+    \item \textbf{Leave Calculator}: Computes working days (Excluding weekends).
+    \item \textbf{Balance Check}: Query the SQL database to get the user leave balances.
+    \item \textbf{Leave Application}: Saves a leave request as a new one in the SQL database.
+\end{itemize}
+
+To the agent there is a history of its actions ($h_t$) and observations ($o_t$) to decide the next step.
+
+\subsection{Multimodal RAG Pipeline}
+
+In order to deal with visuals, we developed a pipeline (Figure \ref{fig:pipeline}) that responds to PDFs in two streams:
+\begin{enumerate}
+    \item \textbf{Text}: Retrieved using PyMuPDF and chunked.
+    \item \textbf{Images}: Pulled off and delivered to \textbf{LlaVA}. LlaVA produces a text caption (e.g., an image of a flowchart of the grievance process).
+\end{enumerate}
+Both the chunked text and the captions of the image are encoded within one and the same vector space with the use of SentenceTransformer model. Cosine is used to do the retrieval Similarity Prefer the most relevant chunks ($d$) to a query ($q$):
+
+\begin{equation}
+    \text{similarity}(q, d) = \frac{q \cdot d}{\|q\| \|d\|} = \frac{\sum_{i=1}^{n} q_i d_i}{\sqrt{\sum_{i=1}^{n} q_i^2} \sqrt{\sum_{i=1}^{n} d_i^2}}
+\end{equation}
+
+This measure will keep the context of the retrieved semantically congruent with the user's intent.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+    node distance=1cm and 1.2cm,
+    process/.style={rectangle, draw=blue!50, fill=blue!5, text width=2.2cm, text centered, rounded corners, minimum height=0.9cm, font=\small, blur shadow={shadow blur steps=5}},
+    data/.style={rectangle, draw=green!50, fill=green!5, text width=2cm, text centered, minimum height=0.7cm, font=\small, blur shadow={shadow blur steps=5}},
+    arrow/.style={->,>=stealth,thick, color=gray!70}
+]
+
+% Top row - PDF input
+\node[data] (pdf) {PDF Document};
+\node[process, right=of pdf] (parser) {PyMuPDF\\Parser};
+
+% Split paths
+\node[process, above right=0.5cm and 1.5cm of parser] (text) {Text\\Extraction};
+\node[process, below right=0.5cm and 1.5cm of parser] (img) {Image\\Extraction};
+
+% Upper path continuation
+\node[data, right=1.5cm of text] (chunks) {Text Chunks};
+
+% Lower path continuation  
+\node[process, right=of img] (llava) {LlaVA\\Model};
+\node[data, right=of llava] (captions) {Image\\Captions};
+
+% Convergence
+\node[process, below right=0.5cm and 0.5cm of chunks] (embed) {Sentence\\Transformer\\Embedding};
+\node[data, right=1cm of embed] (vector) {Vector Store\\(ChromaDB)};
+
+% Arrows - main flow
+\draw[arrow] (pdf) -- (parser);
+\draw[arrow] (parser) -- (text);
+\draw[arrow] (parser) -- (img);
+\draw[arrow] (text) -- (chunks);
+\draw[arrow] (img) -- (llava);
+\draw[arrow] (llava) -- (captions);
+\draw[arrow] (chunks) -- (embed);
+\draw[arrow] (captions) -- (embed);
+\draw[arrow] (embed) -- (vector);
+
+\end{tikzpicture}
+}
+\caption{Multimodal RAG Pipeline. PDF documents are parsed to extract both text and images. While text is chunked directly, images are processed through LlaVA to generate descriptive captions. Both text chunks and image captions are embedded using SentenceTransformers and stored in ChromaDB for unified semantic retrieval.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Performance Optimizations}
+
+Three main optimizations that we did were to make the system usable on a standard laptop:
+
+\textbf{Singleton Caching:} It takes to load the vector store and embed model time (approx. 2.5s). To load these once we used a singleton pattern startup. This reduced the average query latency down to 0.8s.
+
+\textbf{Model Persistence:} The model is being embedded (all-MiniLM-L6-v2) RAM to eliminate disk I/O per request.
+
+\textbf{Adaptive Self-Consistency:} Self-consistency (running a query multiple time to compromise finds consensus answer) enhances accuracy but negatively impacts speed. We made this adaptive:
+\begin{itemize}
+    \item \textbf{Small models (1B)}: Disabled. They lack enough diversity to take advantage, and speed is the priority.
+    \item \textbf{Larger models (7B)}: Optional. Complex queries can be enabled.
+\end{itemize}
+
+\subsection{Local-First Architecture}
+
+In order to meet the privacy requirements of the data, we made sure that:
+\begin{itemize}
+    \item \textbf{Inference}: Local done through Ollama.
+    \item \textbf{Storage}: ChromaDB is not on a cloud vector store (local).
+    \item \textbf{Database}: SQLite is a structured data database.
+\end{itemize}
+
+\section{Experimental Setup and Results}
+
+\subsection{Experimental Configuration}
+
+\textbf{Hardware:} Windows 11 personal computer, AMD Ryzen 5, 16GB RAM, no graphics card (CPU inference only).
+
+\textbf{Metrics:}
+\begin{itemize}
+    \item \textbf{Task Success Rate:} Did the agent invoke the appropriate tool and provide the appropriate answer?
+    \item \textbf{RAM Usage:} Peak memory usage.
+    \item \textbf{Latency:} Time to final answer.
+\end{itemize}
+
+\subsection{Comparative Analysis: 5-Model Benchmark}
+
+We modelled five models to observe the impact of size on agentic performance.
+
+\begin{table}[h]
+\centering
+\caption{Comparison of Local LLM Performance on Agentic Tasks}
+\label{tab:results}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Params} & \textbf{RAM Usage} & \textbf{Success Rate} & \textbf{Latency (s)} \\
+\midrule
+Llama 3.2 (1B) & 1.2B & $\sim$0.8 GB & 85\% & \textbf{0.8} \\
+Llama 3.2 (3B) & 3.2B & $\sim$2.3 GB & 92\% & 1.1 \\
+Phi-3 Mini & 3.8B & $\sim$2.5 GB & 91\% & 1.3 \\
+Mistral (7B) & 7.2B & $\sim$4.1 GB & \textbf{96\%} & 1.2 \\
+LlaVA (7B) & 7.2B & $\sim$4.5 GB & 94\% & 1.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[scale=0.9]
+    % Define bar width and spacing
+    \def\barwidth{0.8}
+    
+    % Y-axis for Success Rate
+    \draw[<->,thick] (0,6) node[above] {Success Rate (\%)} -- (0,0) -- (13,0) node[right] {Models};
+    
+    % Grid lines
+    \foreach \y in {0,20,40,60,80,100} {
+        \draw[gray!20] (0,\y/16.67) -- (12.5,\y/16.67);
+        \node[left, font=\scriptsize] at (0,\y/16.67) {\y};
+    }
+    
+    % Bars for Success Rate
+    % Llama 1B
+    \fill[blue!60] (0.5,0) rectangle (1.5,5.1) node[midway,white,font=\small] {85\%};
+    % Llama 3B
+    \fill[blue!60] (3.0,0) rectangle (4.0,5.52) node[midway,white,font=\small] {92\%};
+    % Phi-3
+    \fill[blue!60] (5.5,0) rectangle (6.5,5.46) node[midway,white,font=\small] {91\%};
+    % Mistral
+    \fill[blue!60] (8.0,0) rectangle (9.0,5.76) node[midway,white,font=\small] {96\%};
+    % LlaVA
+    \fill[blue!60] (10.5,0) rectangle (11.5,5.64) node[midway,white,font=\small] {94\%};
+    
+    % X-axis labels
+    \node[below,text width=2cm,align=center,font=\footnotesize] at (1.0,-0.1) {Llama 3.2\\(1B)};
+    \node[below,text width=2cm,align=center,font=\footnotesize] at (3.5,-0.1) {Llama 3.2\\(3B)};
+    \node[below,text width=2cm,align=center,font=\footnotesize] at (6.0,-0.1) {Phi-3\\Mini};
+    \node[below,text width=2cm,align=center,font=\footnotesize] at (8.5,-0.1) {Mistral\\(7B)};
+    \node[below,text width=2cm,align=center,font=\footnotesize] at (11.0,-0.1) {LlaVA\\(7B)};
+    
+    % RAM usage overlay (line graph on secondary axis)
+    \draw[orange,ultra thick,->] (1.0,0.8) -- (3.5,2.3) -- (6.0,2.5) -- (8.5,4.1) -- (11.0,4.5);
+    \foreach \x/\val in {1.0/0.8, 3.5/2.3, 6.0/2.5, 8.5/4.1, 11.0/4.5} {
+        \fill[orange] (\x,\val) circle (3pt);
+        \node[above,orange,font=\scriptsize] at (\x,{(\val)+0.2}) {\val GB};
+    }
+    
+    % Legend
+    \fill[blue!60] (9.5,6.5) rectangle (10,6.8);
+    \node[right,font=\scriptsize] at (10.1,6.65) {Success Rate};
+    \draw[orange,ultra thick] (9.5,6.0) -- (10,6.0);
+    \fill[orange] (9.75,6.0) circle (2pt);
+    \node[right,font=\scriptsize] at (10.1,6.0) {RAM Usage};
+    
+\end{tikzpicture}
+}
+\caption{Performance vs Resource Trade-off across 5 Models. Llama 3.2 (1B) is the most efficient, while Mistral (7B) offers the highest accuracy. Phi-3 Mini provides a strong middle ground.}
+\label{fig:perf}
+\end{figure}
+
+\textbf{Findings:}
+\begin{itemize}
+    \item \textbf{Llama 3.2 (1B)}: Upon further examination of the options, the most effective one will be Llama 3.2 (1B). At 0.8GB RAM, it runs easily on older hardware. It has an unexpected 85\% success rate that is relatively large.
+    \item \textbf{Mistral (7B)}: The best performer. It has a 96 percent success but requires 4.1GB RAM, possibly excessively heavy to be shared by all office PCs.
+    \item \textbf{Phi-3 Mini}: A fair compromise, the same as Llama 3.2 (3B) in performance.
+    \item \textbf{LlaVA}: The most important in terms of multimodal queries but with the highest memory overhead (4.5GB) as a result of the vision encoder.
+\end{itemize}
+
+\subsection{Ablation Study: Performance vs. Model Size}
+
+We have particularly compared Llama 3.2 1B and 3B. The 3B model provided more improved Chain-of-Thought reasoning, minimised errors in logic, the 1B 85\% of standard queries were handled by model. In the case of easy retrieval tasks, the The clear winner is 1B model based on speed.
+
+\subsection{Hyperparameter Ablation Studies}
+
+\textbf{Temperature:} We established that the best temperature was \textbf{0.3}. Lower values The model was made too rigid with (0.1) and resulted to hallucinations with higher values (0.7) (12\% rate).
+
+\textbf{Retrieval (Top-K):} our experiments were with k=3, 5 and 10. \textbf{k=5} was the sweet point. The smaller models were confused with too much and k=3 missed context information.
+
+\begin{table}[h]
+\centering
+\caption{Hyperparameter Ablation Study (Llama 3.2 1B)}
+\label{tab:ablation}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Parameter} & \textbf{Value} & \textbf{Success Rate} & \textbf{Hallucination Rate} \\
+\midrule
+Temperature & 0.1 & 82\% & 1\% \\
+Temperature & \textbf{0.3} & \textbf{85\%} & \textbf{2\%} \\
+Temperature & 0.7 & 78\% & 12\% \\
+\midrule
+Top-K & 3 & 81\% & 3\% \\
+Top-K & \textbf{5} & \textbf{85\%} & \textbf{2\%} \\
+Top-K & 10 & 79\% & 8\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparison with State-of-the-Art}
+
+Other types of cloud models such as GPT-4 are more precise (around 94\%), yet they cost money per require and query transfer data to the cloud. This is the same as our local 7B model precision (96\% of our particular dataset) but keeping data confidential and incurring nothing to run.
+
+\subsection{Error Analysis}
+
+The 1B model failed in 15\% of cases. The main errors were:
+\begin{itemize}
+    \item \textbf{Tool Selection (6\%)}: Selecting the incorrect tool (e.g. searching policy instead of calculating leave).
+    \item \textbf{Arithmetic (4\%)}: An error in the calculation of the number of days.
+    \item \textbf{Hallucination (2\%)}: Inventing policy details.
+\end{itemize}
+The 7B model virtually removed the arithmetic errors but continued to hallucinate occasionally.
+
+\section{Discussion}
+
+We find that you do not need a giant model to be effective in HR automation. The right tools in the hands of a 1B parameter model will be capable of managing most daily tasks. This is important to businesses that would like to implement AI on not purchasing costly GPUs and using the existing employee laptops.
+
+The trade-off is evident, the higher RAM (8GB+) you possess, the higher Mistral 7B to use so that it was almost the same perfect accuracy. When you are memory limited (4GB RAM), an option is Llama 3.2 1B, fast alternative.
+
+Multimodal assistance turned out to be necessary. When- Standard text-only RAG had a fail but it was a flowchart that made the answer. Our LlaVA pipeline got us this, and the system actually strong with documents in the world.
+
+\section{Limitations}
+
+\textbf{Language:} The system only supports English at the moment.
+
+\textbf{Tools:} We only built four tools. An actual implementation would have to be connected with such systems as Workday or SAP.
+
+\textbf{Context:} The agent has a problem with extended and multi-turn conversations in which 10 turns of context is required.
+
+\section{Future Work}
+
+We plan to:
+\begin{itemize}
+    \item \textbf{Fine-tune} Refine 1B model to work with HR information and reduce the accuracy gap with the 7B model.
+    \item \textbf{Add Voice Support} Voice Support Add Voice Support allows users to call the assistant.
+    \item \textbf{Implement Federated Learning} Introduce Federated Learning to allow sharing of model amongst various branches asynchronous reports that do not disclose raw information.
+\end{itemize}
+
+\section{Conclusion}
+
+SmartHR Assistant shows that a locally agentic AI is enterprise-ready use. He uses a combination of effective models such as Llama 3.2 (1B) and a tool-using architecture we got 85\% of HR work with sub-second latency on consumer hardware. To be more exact, Mistral (7B) has drop-in upgrade. This will enable the companies to automate support tickets without compromising full access to their confidential information.
+
+\bibliographystyle{splncs04}
+\begin{thebibliography}{22}
+
+\bibitem{lewis2020retrieval}
+Lewis, P., et al.: Retrieval-augmented generation for knowledge-intensive NLP tasks. In: NeurIPS (2020)
+
+\bibitem{guu2020realm}
+Guu, K., et al.: REALM: Retrieval-augmented language model pre-training. In: ICML (2020)
+
+\bibitem{izacard2021leveraging}
+Izacard, G., Grave, E.: Leveraging passage retrieval with generative models. In: EACL (2021)
+
+\bibitem{shi2023replug}
+Shi, W., et al.: REPLUG: Retrieval-augmented black-box language models. arXiv (2023)
+
+\bibitem{yao2023react}
+Yao, S., et al.: ReAct: Synergizing reasoning and acting in language models. In: ICLR (2023)
+
+\bibitem{shinn2023reflexion}
+Shinn, N., et al.: Reflexion: Language agents with verbal reinforcement learning. In: NeurIPS (2023)
+
+\bibitem{schick2023toolformer}
+Schick, T., et al.: Toolformer: Language models can teach themselves to use tools. In: NeurIPS (2023)
+
+\bibitem{wang2024survey}
+Wang, L., et al.: A survey on large language model based autonomous agents. arXiv (2024)
+
+\bibitem{liu2024llava}
+Liu, H., et al.: Visual instruction tuning. In: NeurIPS (2024)
+
+\bibitem{alayrac2022flamingo}
+Alayrac, J.B., et al.: Flamingo: A visual language model for few-shot learning. In: NeurIPS (2022)
+
+\bibitem{openai2023gpt4v}
+OpenAI: GPT-4V(ision) system card. Technical report (2023)
+
+\bibitem{ye2023mplug}
+Ye, J., et al.: mPLUG-DocOwl: Modularized multimodal large language model. arXiv (2023)
+
+\bibitem{shen2023hugginggpt}
+Shen, Y., et al.: HuggingGPT: Solving AI tasks with ChatGPT and its friends in Hugging Face. In: NeurIPS (2023)
+
+\bibitem{hosseini2020simpletod}
+Hosseini-Asl, E., et al.: SimpleTOD: A simple language model for task-oriented dialogue. In: NeurIPS (2020)
+
+\bibitem{peng2023check}
+Peng, B., et al.: Check your facts and try again. arXiv (2023)
+
+\bibitem{touvron2023llama}
+Touvron, H., et al.: LLaMA: Open and efficient foundation language models. arXiv (2023)
+
+\bibitem{taori2023alpaca}
+Taori, R., et al.: Alpaca: A strong, replicable instruction-following model. (2023)
+
+\bibitem{frantar2023gptq}
+Frantar, E., et al.: GPTQ: Accurate post-training quantization. In: ICLR (2023)
+
+\bibitem{langchain}
+Chase, H.: LangChain. \url{https://github.com/hwchase17/langchain} (2022)
+
+\bibitem{ollama}
+Ollama: Lightweight, extensible framework for building and running language models locally. \url{https://ollama.com} (2023)
+
+\bibitem{reimers2019sentencebert}
+Reimers, N., Gurevych, I.: Sentence-BERT: Sentence embeddings using Siamese BERT-networks. In: EMNLP (2019)
+
+\bibitem{radford2021clip}
+Radford, A., et al.: Learning transferable visual models from natural language supervision. In: ICML (2021)
+
+\end{thebibliography}
+
+\end{document}

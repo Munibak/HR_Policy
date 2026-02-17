@@ -1,0 +1,23 @@
+services:
+  smarthr-app:
+    build: .
+    container_name: smarthr-assistant
+    ports:
+      - "8501:8501"
+    volumes:
+      - ./data:/app/data
+      - ./app_free.py:/app/app_free.py # Live reload: main app
+      - ./backend:/app/backend # Live reload: backend code
+      # Share HuggingFace cache from host to avoid re-downloading
+      - huggingface_cache:/root/.cache/huggingface
+    environment:
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      # Increase download timeout for slow connections
+      - HF_HUB_DOWNLOAD_TIMEOUT=300
+      - REQUESTS_CA_BUNDLE=/etc/ssl/certs/ca-certificates.crt
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  huggingface_cache:
